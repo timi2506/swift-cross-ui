@@ -37,7 +37,7 @@ private struct FormList<Content: View>: TypeSafeView, View {
         snapshots: [ViewGraphSnapshotter.NodeSnapshot]?,
         environment: EnvironmentValues
     ) -> FormListChildren {
-        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let formEnvironment = Self.formEnvironment(from: environment)
         let inner = body.children(
             backend: backend,
             snapshots: snapshots,
@@ -67,7 +67,7 @@ private struct FormList<Content: View>: TypeSafeView, View {
         environment: EnvironmentValues,
         backend: Backend
     ) -> ViewLayoutResult {
-        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let formEnvironment = Self.formEnvironment(from: environment)
         let baseRowPadding = backend.baseItemPadding(ofSelectableListView: widget)
         let minimumRowSize = backend.minimumRowSize(ofSelectableListView: widget)
         let rowPadding = Self.rowPadding(for: baseRowPadding)
@@ -122,7 +122,7 @@ private struct FormList<Content: View>: TypeSafeView, View {
         environment: EnvironmentValues,
         backend: Backend
     ) {
-        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let formEnvironment = Self.formEnvironment(from: environment)
         let baseRowPadding = backend.baseItemPadding(ofSelectableListView: widget)
         let minimumRowSize = backend.minimumRowSize(ofSelectableListView: widget)
         let rowPadding = Self.rowPadding(for: baseRowPadding)
@@ -174,12 +174,18 @@ private struct FormList<Content: View>: TypeSafeView, View {
         backend.setSelectedItem(ofSelectableListView: widget, toItemAt: nil)
     }
 
+    private static func formEnvironment(from environment: EnvironmentValues) -> EnvironmentValues {
+        environment
+            .with(\.listStyle, .grouped)
+            .with(\.buttonStyle, environment.buttonStyle ?? .plain)
+    }
+
     private static func rowPadding(for baseRowPadding: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
-            top: max(8 - baseRowPadding.top, 0),
-            bottom: max(8 - baseRowPadding.bottom, 0),
-            leading: max(12 - baseRowPadding.leading, 0),
-            trailing: max(12 - baseRowPadding.trailing, 0)
+            top: max(12 - baseRowPadding.top, 0),
+            bottom: max(12 - baseRowPadding.bottom, 0),
+            leading: max(16 - baseRowPadding.leading, 0),
+            trailing: max(16 - baseRowPadding.trailing, 0)
         )
     }
 }

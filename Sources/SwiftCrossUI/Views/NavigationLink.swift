@@ -12,6 +12,7 @@ public struct NavigationLink<Label: View, Destination: View>: View {
     }
 
     @Environment(\.navigationStackContext) private var navigationStackContext
+    @Environment(\.listStyle) private var listStyle
 
     /// The label to display on the link.
     private let label: Label
@@ -19,10 +20,23 @@ public struct NavigationLink<Label: View, Destination: View>: View {
     private let target: Target
 
     public var body: some View {
-        Button {
-            performNavigation()
-        } label: {
-            label
+        if listStyle == .grouped {
+            Button {
+                performNavigation()
+            } label: {
+                HStack {
+                    label
+                    Spacer()
+                    Text("›")
+                        .foregroundColor(.gray)
+                }
+            }
+        } else {
+            Button {
+                performNavigation()
+            } label: {
+                label
+            }
         }
     }
 

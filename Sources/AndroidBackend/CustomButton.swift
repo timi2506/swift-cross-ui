@@ -13,7 +13,13 @@ class CustomButton: AndroidKit.FrameLayout {
     )
 
     @JavaMethod
-    func set(action: SwiftAction?, buttonStyle: Int16, isEnabled: Bool, isDarkMode: Bool)
+    func set(
+        action: SwiftAction?,
+        buttonStyle: Int16,
+        isEnabled: Bool,
+        isDarkMode: Bool,
+        alignLeading: Bool
+    )
 }
 
 extension JavaClass where JavaClass_T == CustomButton {

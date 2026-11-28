@@ -22,6 +22,12 @@ extension GtkBackend: BackendFeatures.ViewLabelButtons {
         button.clicked = { _ in action() }
         button.buttonStyle = environment.resolvedButtonStyle.kind
         button.sensitive = environment.isEnabled
+        if let child = gtk_button_get_child(button.widgetPointer.cast()) {
+            gtk_widget_set_halign(
+                child,
+                environment.listStyle == .grouped ? GTK_ALIGN_START : GTK_ALIGN_CENTER
+            )
+        }
         button.loadCSS(environment: environment)
     }
 

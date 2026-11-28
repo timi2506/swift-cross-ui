@@ -3,9 +3,10 @@ package dev.swiftcrossui.androidbackend
 import android.R
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -16,12 +17,13 @@ import android.widget.FrameLayout
 class CustomButton(activity: Activity) : FrameLayout(activity) {
     var buttonStyle: Short = ButtonStyle.BORDERED
     var action: SwiftAction? = null
+    private var alignLeading = false
 
     private val density = resources.displayMetrics.density
 
     companion object {
-        const val horizontalPadding = 11
-        const val verticalPadding = 5
+        const val horizontalPadding = 20
+        const val verticalPadding = 10
 
         const val borderedButtonStyle = ButtonStyle.BORDERED
         const val plainButtonStyle = ButtonStyle.PLAIN
@@ -47,15 +49,37 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
         isClickable = true
         isFocusable = true
 
-        setOnClickListener { view -> if (isEnabled) this.action?.call() }
+        setOnClickListener { _ -> if (isEnabled) this.action?.call() }
     }
 
-    fun set(action: SwiftAction, buttonStyle: Short, isEnabled: Boolean, isDarkMode: Boolean) {
+    fun set(
+        action: SwiftAction,
+        buttonStyle: Short,
+        isEnabled: Boolean,
+        isDarkMode: Boolean,
+        alignLeading: Boolean,
+    ) {
         this.buttonStyle = buttonStyle
         this.action = action
         this.isEnabled = isEnabled
+        this.alignLeading = alignLeading
 
+        updateChildGravity()
         updateButtonStyle(isDarkMode)
+    }
+
+    private fun updateChildGravity() {
+        val gravity =
+            if (alignLeading) Gravity.START or Gravity.CENTER_VERTICAL
+            else Gravity.CENTER
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val lp = child.layoutParams as? LayoutParams ?: continue
+            if (lp.gravity != gravity) {
+                lp.gravity = gravity
+                child.layoutParams = lp
+            }
+        }
     }
 
     fun updateButtonStyle(isDarkMode: Boolean) {
@@ -63,20 +87,30 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
         // https://m2.material.io/design/interaction/states.html#disabled
         alpha = if (isEnabled) 1.0f else 0.38f
 
-        val borderedBackground by lazy {
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                setColor(getAdaptiveGray(isDarkMode))
-                cornerRadius = 3f * resources.displayMetrics.density
-            }
-        }
-
         val convertedHorizontalPadding = (horizontalPadding * density).toInt()
         val convertedVerticalPadding = (verticalPadding * density).toInt()
 
         when (buttonStyle) {
             ButtonStyle.BORDERED -> {
-                background = borderedBackground
+                val pillShape =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        setColor(MaterialExpressive.primaryContainer(context, isDarkMode))
+                        cornerRadius = 999f * density
+                    }
+                background =
+                    if (isEnabled) {
+                        RippleDrawable(
+                            ColorStateList.valueOf(
+                                MaterialExpressive.rippleColor(context, isDarkMode)
+                            ),
+                            pillShape,
+                            pillShape,
+                        )
+                    } else {
+                        pillShape
+                    }
+                foreground = null
                 setPadding(
                     convertedHorizontalPadding,
                     convertedVerticalPadding,
@@ -88,9 +122,16 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
             ButtonStyle.BORDERLESS -> {
                 background = null
                 setPadding(0, 0, 0, 0)
+                if (isEnabled) {
+                    val rippleAttr = if (alignLeading) BORDERED_ATTR else BORDERLESS_ATTR
+                    foreground = getDrawable(context, rippleAttr)
+                } else {
+                    foreground = null
+                }
             }
             else -> {
-                background = borderedBackground
+                background = null
+                foreground = if (isEnabled) getDrawable(context, BORDERED_ATTR) else null
                 setPadding(
                     convertedHorizontalPadding,
                     convertedVerticalPadding,
@@ -98,20 +139,6 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
                     convertedVerticalPadding,
                 )
             }
-        }
-
-        val foregroundAttr =
-            when (buttonStyle) {
-                ButtonStyle.PLAIN,
-                ButtonStyle.BORDERLESS -> BORDERLESS_ATTR
-                else -> BORDERED_ATTR
-            }
-
-        // Sets or removes the press ripple effect.
-        if (isEnabled) {
-            foreground = getDrawable(context, foregroundAttr)
-        } else {
-            foreground = null
         }
     }
 
@@ -123,14 +150,12 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
     override fun addView(child: View, index: Int, params: ViewGroup.LayoutParams) {
         val frameParams = params as? LayoutParams ?: LayoutParams(params)
 
-        frameParams.gravity = Gravity.CENTER
+        frameParams.gravity =
+            if (alignLeading) Gravity.START or Gravity.CENTER_VERTICAL
+            else Gravity.CENTER
         frameParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
         frameParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
 
         super.addView(child, index, frameParams)
-    }
-
-    fun getAdaptiveGray(isDarkMode: Boolean): Int {
-        return if (isDarkMode) Color.DKGRAY else Color.LTGRAY
     }
 }

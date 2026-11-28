@@ -1,5 +1,5 @@
 import UIKit
-import SwiftCrossUI
+@_spi(Backends) import SwiftCrossUI
 
 extension UIKitBackend {
     public func createButton(wrapping widget: Widget) -> Widget {
@@ -22,6 +22,7 @@ extension UIKitBackend {
         button.onTap = action
         button.isEnabled = environment.isEnabled
         button.buttonStyle = environment.resolvedButtonStyle.kind
+        button.alignLeading = environment.listStyle == .grouped
 
         button.configuration = switch environment.resolvedButtonStyle.kind {
             case .bordered: .bordered()
@@ -105,7 +106,8 @@ final class CustomButtonWidget: WrapperWidget<UICustomButton> {
         super.init(child: button)
 
         NSLayoutConstraint.activate([
-            button.centerXAnchor.constraint(equalTo: centerXAnchor),
+            button.leadingAnchor.constraint(equalTo: leadingAnchor),
+            button.trailingAnchor.constraint(equalTo: trailingAnchor),
             button.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
@@ -113,6 +115,15 @@ final class CustomButtonWidget: WrapperWidget<UICustomButton> {
 
 final class UICustomButton: UIButton {
     var label: UIView
+    private var centerXConstraint: NSLayoutConstraint?
+    private var leadingConstraint: NSLayoutConstraint?
+
+    var alignLeading = false {
+        didSet {
+            centerXConstraint?.isActive = !alignLeading
+            leadingConstraint?.isActive = alignLeading
+        }
+    }
 
     static var horizontalInsets: CGFloat {
         let insets = UIButton.Configuration.bordered().contentInsets
@@ -178,9 +189,13 @@ final class UICustomButton: UIButton {
     func addAndCenterChild(_ child: UIView) {
         addSubview(child)
         child.translatesAutoresizingMaskIntoConstraints = false
+        let centerX = child.centerXAnchor.constraint(equalTo: centerXAnchor)
+        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor)
+        self.centerXConstraint = centerX
+        self.leadingConstraint = leading
         NSLayoutConstraint.activate([
-            child.centerXAnchor.constraint(equalTo: centerXAnchor),
-            child.centerYAnchor.constraint(equalTo: centerYAnchor)
+            centerX,
+            child.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
 }

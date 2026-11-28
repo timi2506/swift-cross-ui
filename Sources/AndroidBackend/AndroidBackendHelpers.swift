@@ -59,4 +59,7 @@ class AndroidBackendHelpers: JavaObject {
 
     @JavaMethod
     func launchFolderActivity(_ urlString: JavaString?)
+
+    @JavaMethod
+    func applyWindowSurface(_ view: AndroidKit.View?, _ isDarkMode: Bool)
 }

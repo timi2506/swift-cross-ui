@@ -6,7 +6,7 @@ import DummyBackend
 @Suite("Form and NavigationStack tests")
 struct NavigationAndFormTests {
     @MainActor
-    @Test("Form renders children inside a scroll container")
+    @Test("Form renders children inside a grouped native list view")
     func formRendersChildren() throws {
         let view = Form {
             Text("First")
@@ -17,7 +17,13 @@ struct NavigationAndFormTests {
         let scrollContainer = try #require(
             node.widget.firstWidget(ofType: DummyBackend.ScrollContainer.self)
         )
-        let texts = scrollContainer.descendantsMatching { (_: DummyBackend.TextView) in true }
+        let listView = try #require(
+            scrollContainer.firstWidget(ofType: DummyBackend.SelectableListView.self)
+        )
+        #expect(listView.listStyle == .grouped)
+        #expect(listView.items.count == 2)
+
+        let texts = listView.descendantsMatching { (_: DummyBackend.TextView) in true }
         #expect(texts.map(\.content) == ["First", "Second"])
     }
 

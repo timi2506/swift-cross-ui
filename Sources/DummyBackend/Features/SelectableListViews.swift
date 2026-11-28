@@ -8,7 +8,9 @@ extension DummyBackend: BackendFeatures.SelectableListViews {
     public func updateSelectableListView(
         _ selectableListView: Widget,
         environment: EnvironmentValues
-    ) {}
+    ) {
+        (selectableListView as! SelectableListView).listStyle = environment.listStyle
+    }
 
     public func baseItemPadding(ofSelectableListView listView: Widget) -> EdgeInsets {
         EdgeInsets(top: 0, bottom: 0, leading: 0, trailing: 0)

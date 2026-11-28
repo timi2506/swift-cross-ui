@@ -21,6 +21,9 @@ extension WinUIBackend {
         button.buttonStyle = environment.resolvedButtonStyle.kind
         button.enabled = environment.isEnabled
         button.horizontalContentAlignment = environment.listStyle == .grouped ? .left : .center
+        if environment.listStyle == .grouped && environment.resolvedButtonStyle.kind != .bordered {
+            button.padding = Thickness(left: 16, top: 12, right: 16, bottom: 12)
+        }
         switch environment.colorScheme {
             case .light:
                 button.requestedTheme = .light
@@ -32,7 +35,8 @@ extension WinUIBackend {
     public func buttonPadding(in environment: EnvironmentValues) -> SIMD2<Int> {
         switch environment.resolvedButtonStyle.kind {
             case .bordered: measureBorderedButtonPadding()
-            case .plain, .borderless: SIMD2(0, 0)
+            case .plain, .borderless:
+                environment.listStyle == .grouped ? SIMD2(32, 24) : SIMD2(0, 0)
         }
     }
 

@@ -191,7 +191,7 @@ public final class NSCustomButton: NSView {
         addSubview(child)
         child.translatesAutoresizingMaskIntoConstraints = false
         let centerX = child.centerXAnchor.constraint(equalTo: centerXAnchor)
-        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16)
         self.centerXConstraint = centerX
         self.leadingConstraint = leading
         NSLayoutConstraint.activate([

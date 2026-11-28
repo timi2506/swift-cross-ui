@@ -13,7 +13,8 @@ public struct PreferenceValues: Sendable {
         preferredWindowMinimizeBehavior: nil,
         windowResizeBehavior: nil,
         deselectListViews: nil,
-        layoutPriority: defaultLayoutPriority
+        layoutPriority: defaultLayoutPriority,
+        fillsFormRow: false
     )
 
     static let defaultLayoutPriority = 0.0
@@ -52,6 +53,10 @@ public struct PreferenceValues: Sendable {
 
     /// The layout priority of the view.
     var layoutPriority: Double
+
+    /// Whether this view supplies its own row padding and should fill its enclosing
+    /// ``Form`` row edge-to-edge (used by ``Button`` and ``NavigationLink``).
+    var fillsFormRow: Bool
 
     /// Returns a copy of the preferences with the specified property set to the
     /// provided new value.
@@ -102,8 +107,10 @@ extension PreferenceValues {
 
         if let firstChild = children.first, children.count == 1 {
             layoutPriority = firstChild.layoutPriority
+            fillsFormRow = firstChild.fillsFormRow
         } else {
             layoutPriority = Self.defaultLayoutPriority
+            fillsFormRow = false
         }
     }
 }

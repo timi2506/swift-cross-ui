@@ -77,33 +77,55 @@ private struct FormList<Content: View>: TypeSafeView, View {
         let rowChildren = body.layoutableChildren(backend: backend, children: children.inner)
 
         var childResults: [ViewLayoutResult] = []
+        var rowHeightsDouble: [Double] = []
+        var minWidths: [Double] = []
+
         for child in rowChildren {
-            let proposedWidth: Double?
-            if let width = proposedSize.width {
-                proposedWidth = max(
+            let fullRowWidth: Double? = proposedSize.width.map { width in
+                max(Double(minimumRowSize.x), width - Double(baseRowPadding.axisTotals.x), 0)
+            }
+            let paddedRowWidth: Double? = proposedSize.width.map { width in
+                max(
                     Double(minimumRowSize.x) - Double(rowPadding.axisTotals.x),
                     width - Double(horizontalTotalPadding),
                     0
                 )
-            } else {
-                proposedWidth = nil
             }
 
-            let childResult = child.computeLayout(
-                proposedSize: ProposedViewSize(proposedWidth, nil),
+            var childResult = child.computeLayout(
+                proposedSize: ProposedViewSize(paddedRowWidth, nil),
                 environment: formEnvironment
             )
+
+            if childResult.preferences.fillsFormRow {
+                if let fullRowWidth {
+                    childResult = child.computeLayout(
+                        proposedSize: ProposedViewSize(fullRowWidth, nil),
+                        environment: formEnvironment
+                    )
+                }
+                rowHeightsDouble.append(
+                    max(
+                        childResult.size.height + Double(baseRowPadding.axisTotals.y),
+                        Double(minimumRowSize.y)
+                    )
+                )
+                minWidths.append(childResult.size.width + Double(baseRowPadding.axisTotals.x))
+            } else {
+                rowHeightsDouble.append(
+                    max(
+                        childResult.size.height + Double(verticalTotalPadding),
+                        Double(minimumRowSize.y)
+                    )
+                )
+                minWidths.append(childResult.size.width + Double(horizontalTotalPadding))
+            }
+
             childResults.append(childResult)
         }
 
-        let height = childResults.map(\.size.height).map { rowHeight in
-            max(
-                rowHeight + Double(verticalTotalPadding),
-                Double(minimumRowSize.y)
-            )
-        }.reduce(0, +)
-        let minimumWidth =
-            (childResults.map(\.size.width).max() ?? 0) + Double(horizontalTotalPadding)
+        let height = rowHeightsDouble.reduce(0, +)
+        let minimumWidth = minWidths.max() ?? 0
         let size = ViewSize(
             max(proposedSize.width ?? minimumWidth, minimumWidth),
             height
@@ -140,8 +162,10 @@ private struct FormList<Content: View>: TypeSafeView, View {
         for (index, child) in rowChildren.enumerated() {
             let childResult = child.commit()
             let rowContainer: Backend.Widget = children.rowContainers[index].into()
+            let effectivePadding = childResult.preferences.fillsFormRow ? EdgeInsets() : rowPadding
+
             let contentRowHeight =
-                LayoutSystem.roundSize(childResult.size.height) + rowPadding.axisTotals.y
+                LayoutSystem.roundSize(childResult.size.height) + effectivePadding.axisTotals.y
             let totalRowHeight = max(
                 contentRowHeight + baseRowPadding.axisTotals.y,
                 minimumRowSize.y
@@ -152,14 +176,14 @@ private struct FormList<Content: View>: TypeSafeView, View {
             )
             let containerWidth = max(
                 rowWidth,
-                LayoutSystem.roundSize(childResult.size.width) + rowPadding.axisTotals.x
+                LayoutSystem.roundSize(childResult.size.width) + effectivePadding.axisTotals.x
             )
 
             backend.setSize(of: rowContainer, to: SIMD2(containerWidth, containerHeight))
             backend.setPosition(
                 ofChildAt: 0,
                 in: rowContainer,
-                to: SIMD2(rowPadding.leading, rowPadding.top)
+                to: SIMD2(effectivePadding.leading, effectivePadding.top)
             )
             rowHeights.append(totalRowHeight)
         }

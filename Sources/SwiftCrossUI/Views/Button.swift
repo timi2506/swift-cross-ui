@@ -113,6 +113,10 @@ extension Button: TypeSafeView {
             action: action
         )
 
+        let fillsFormRow =
+            environment.listStyle == .grouped
+                && environment.resolvedButtonStyle.kind != .bordered
+
         let minWidth = Int(childResult.size.width) + buttonPadding.x
         let width: Int
         if environment.listStyle == .grouped, let proposedWidth = proposedSize.width {
@@ -131,6 +135,7 @@ extension Button: TypeSafeView {
         return ViewLayoutResult
             .leafView(size: ViewSize(size))
             .with(\.isNeverFocusable, false)
+            .with(\.preferences, PreferenceValues.default.with(\.fillsFormRow, fillsFormRow))
     }
 
     func commit<Backend: BaseAppBackend>(

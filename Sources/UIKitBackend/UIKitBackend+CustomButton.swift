@@ -50,7 +50,8 @@ extension UIKitBackend {
             return borderedPadding
         #else
             return switch environment.resolvedButtonStyle.kind {
-                case .plain, .borderless: SIMD2(0, 0)
+                case .plain, .borderless:
+                    environment.listStyle == .grouped ? SIMD2(32, 24) : SIMD2(0, 0)
                 case .bordered: borderedPadding
             }
         #endif
@@ -190,7 +191,7 @@ final class UICustomButton: UIButton {
         addSubview(child)
         child.translatesAutoresizingMaskIntoConstraints = false
         let centerX = child.centerXAnchor.constraint(equalTo: centerXAnchor)
-        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16)
         self.centerXConstraint = centerX
         self.leadingConstraint = leading
         NSLayoutConstraint.activate([

@@ -28,6 +28,39 @@ struct NavigationAndFormTests {
     }
 
     @MainActor
+    @Test("Buttons and NavigationLinks in Form use plain list-row styling")
+    func formButtonAndNavigationLinkStyling() throws {
+        let view = NavigationStack {
+            Form {
+                Button("Action") {}
+                NavigationLink("Settings") {
+                    Text("Settings Detail")
+                }
+            }
+        }
+
+        let node = ViewGraphHelpers.committedNode(for: view)
+        let actionButton = try node.widget.locateDescendant { (button: DummyBackend.Button) in
+            button.label?.first { (text: DummyBackend.TextView) in
+                text.content == "Action"
+            } != nil
+        }
+        #expect(actionButton.buttonStyle == .plain)
+
+        let linkButton = try node.widget.locateDescendant { (button: DummyBackend.Button) in
+            button.label?.first { (text: DummyBackend.TextView) in
+                text.content == "Settings"
+            } != nil
+        }
+        #expect(linkButton.buttonStyle == .plain)
+        #expect(
+            linkButton.label?.first { (text: DummyBackend.TextView) in
+                text.content == "›"
+            } != nil
+        )
+    }
+
+    @MainActor
     @Test("Root-only NavigationStack pushes and pops with NavigationLink")
     func rootOnlyNavigationStackPushAndPop() throws {
         let view = NavigationStack {

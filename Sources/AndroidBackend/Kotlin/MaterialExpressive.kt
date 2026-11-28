@@ -88,6 +88,17 @@ object MaterialExpressive {
         }
     }
 
+    fun onSurface(context: Context, isDarkMode: Boolean): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getColor(
+                if (isDarkMode) android.R.color.system_neutral1_100
+                else android.R.color.system_neutral1_900
+            )
+        } else {
+            if (isDarkMode) Color.parseColor("#E6E0E9") else Color.parseColor("#1D1B20")
+        }
+    }
+
     fun rippleColor(context: Context, isDarkMode: Boolean): Int {
         val base = primary(context, isDarkMode)
         return Color.argb(40, Color.red(base), Color.green(base), Color.blue(base))

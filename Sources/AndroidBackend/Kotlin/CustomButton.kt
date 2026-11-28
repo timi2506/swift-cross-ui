@@ -4,6 +4,8 @@ import android.R
 import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -24,6 +26,8 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
     companion object {
         const val horizontalPadding = 20
         const val verticalPadding = 10
+        const val formRowHorizontalPadding = 16
+        const val formRowVerticalPadding = 12
 
         const val borderedButtonStyle = ButtonStyle.BORDERED
         const val plainButtonStyle = ButtonStyle.PLAIN
@@ -121,12 +125,25 @@ class CustomButton(activity: Activity) : FrameLayout(activity) {
             ButtonStyle.PLAIN,
             ButtonStyle.BORDERLESS -> {
                 background = null
-                setPadding(0, 0, 0, 0)
-                if (isEnabled) {
-                    val rippleAttr = if (alignLeading) BORDERED_ATTR else BORDERLESS_ATTR
-                    foreground = getDrawable(context, rippleAttr)
+                if (alignLeading) {
+                    val rowH = (formRowHorizontalPadding * density).toInt()
+                    val rowV = (formRowVerticalPadding * density).toInt()
+                    setPadding(rowH, rowV, rowH, rowV)
+                    foreground =
+                        if (isEnabled) {
+                            RippleDrawable(
+                                ColorStateList.valueOf(
+                                    MaterialExpressive.rippleColor(context, isDarkMode)
+                                ),
+                                null,
+                                ColorDrawable(Color.WHITE),
+                            )
+                        } else {
+                            null
+                        }
                 } else {
-                    foreground = null
+                    setPadding(0, 0, 0, 0)
+                    foreground = if (isEnabled) getDrawable(context, BORDERLESS_ATTR) else null
                 }
             }
             else -> {

@@ -32,7 +32,8 @@ extension AndroidBackend {
                     Int(buttonClass.horizontalPadding) * 2,
                     Int(buttonClass.verticalPadding) * 2
                 )
-            case .plain, .borderless: SIMD2(0, 0)
+            case .plain, .borderless:
+                environment.listStyle == .grouped ? SIMD2(32, 24) : SIMD2(0, 0)
         }
     }
 

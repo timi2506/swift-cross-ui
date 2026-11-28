@@ -29,7 +29,8 @@ extension AppKitBackend: BackendFeatures.ViewLabelButtons {
     public func buttonPadding(in environment: EnvironmentValues) -> SIMD2<Int> {
         switch environment.resolvedButtonStyle.kind {
             case .bordered: measureBorderedButtonPadding()
-            case .plain, .borderless: SIMD2<Int>(0, 0)
+            case .plain, .borderless:
+                environment.listStyle == .grouped ? SIMD2(32, 24) : SIMD2(0, 0)
         }
     }
 

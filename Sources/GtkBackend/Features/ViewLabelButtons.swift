@@ -23,10 +23,12 @@ extension GtkBackend: BackendFeatures.ViewLabelButtons {
         button.buttonStyle = environment.resolvedButtonStyle.kind
         button.sensitive = environment.isEnabled
         if let child = gtk_button_get_child(button.widgetPointer.cast()) {
-            gtk_widget_set_halign(
-                child,
-                environment.listStyle == .grouped ? GTK_ALIGN_START : GTK_ALIGN_CENTER
-            )
+            let isGrouped = environment.listStyle == .grouped
+            gtk_widget_set_halign(child, isGrouped ? GTK_ALIGN_START : GTK_ALIGN_CENTER)
+            gtk_widget_set_margin_start(child, isGrouped ? 16 : 0)
+            gtk_widget_set_margin_end(child, isGrouped ? 16 : 0)
+            gtk_widget_set_margin_top(child, isGrouped ? 12 : 0)
+            gtk_widget_set_margin_bottom(child, isGrouped ? 12 : 0)
         }
         button.loadCSS(environment: environment)
     }
@@ -34,7 +36,8 @@ extension GtkBackend: BackendFeatures.ViewLabelButtons {
     public func buttonPadding(in environment: EnvironmentValues) -> SIMD2<Int> {
         switch environment.resolvedButtonStyle.kind {
             case .bordered: measureBorderedButtonPadding()
-            case .plain, .borderless: SIMD2<Int>(0, 0)
+            case .plain, .borderless:
+                environment.listStyle == .grouped ? SIMD2(32, 24) : SIMD2(0, 0)
         }
     }
 

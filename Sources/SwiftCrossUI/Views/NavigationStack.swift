@@ -1,6 +1,32 @@
+import Foundation
+
 /// Type to indicate the root of the NavigationStack. This is internal to prevent root accidentally showing instead
 /// of a detail view.
 struct NavigationStackRootPath: Codable {}
+
+/// Type to indicate a directly pushed destination view in a ``NavigationStack``.
+struct NavigationStackDestinationPath: Codable, Hashable {
+    var id: UUID
+}
+
+/// Internal context provided to descendants of a ``NavigationStack`` via the
+/// environment so that ``NavigationLink``s can push values or destination views.
+@MainActor
+struct NavigationStackContext {
+    let pushValue: @MainActor (any Codable) -> Void
+    let pushDestination: @MainActor (AnyView) -> Void
+}
+
+private struct NavigationStackContextKey: EnvironmentKey {
+    static var defaultValue: NavigationStackContext? { nil }
+}
+
+extension EnvironmentValues {
+    var navigationStackContext: NavigationStackContext? {
+        get { self[NavigationStackContextKey.self] }
+        set { self[NavigationStackContextKey.self] = newValue }
+    }
+}
 
 /// A view that displays a root view and enables you to present additional views
 /// over the root view.
@@ -8,22 +34,21 @@ struct NavigationStackRootPath: Codable {}
 /// Use ``navigationDestination(for:destination:)`` on this view instead of its
 /// children, unlike Apple's SwiftUI API.
 public struct NavigationStack<Detail: View>: View {
-    public var body: some View {
-        if let element = elements.last {
-            if let content = child(element) {
-                content
-            } else {
-                fatalError(
-                    "Failed to find detail view for \"\(element)\", make sure you have called .navigationDestination for this type."
-                )
-            }
-        } else {
-            Text("Empty navigation path")
-        }
-    }
+    @Environment(\.dismiss) private var parentDismiss
+
+    /// An external binding to the navigation path, if one was provided.
+    var externalPath: Binding<NavigationPath>?
+    /// Internal navigation path used when no external path binding was provided.
+    @State private var internalPath = NavigationPath()
+    /// Type-erased destination views pushed directly via ``NavigationLink``
+    /// (keyed by ``NavigationStackDestinationPath/id``).
+    @State private var destinationViews: [UUID: AnyView] = [:]
 
     /// A binding to the current navigation path.
-    var path: Binding<NavigationPath>
+    var path: Binding<NavigationPath> {
+        externalPath ?? $internalPath
+    }
+
     /// The types handled by each destination (in the same order as their
     /// corresponding views in the stack).
     var destinationTypes: [any Codable.Type]
@@ -42,9 +67,57 @@ public struct NavigationStack<Detail: View>: View {
     /// from disk for persistence).
     var elements: [any Codable] {
         let resolvedPath = path.wrappedValue.path(
-            destinationTypes: destinationTypes
+            destinationTypes: destinationTypes + [NavigationStackDestinationPath.self]
         )
         return [NavigationStackRootPath()] + resolvedPath
+    }
+
+    public var body: some View {
+        let currentElements = elements
+        let isShowingDestination = currentElements.count > 1
+
+        Group {
+            if isShowingDestination && externalPath == nil {
+                VStack {
+                    HStack {
+                        Button("Back") {
+                            pop()
+                        }
+                        Spacer()
+                    }
+
+                    currentContent(for: currentElements)
+                }
+            } else {
+                currentContent(for: currentElements)
+            }
+        }
+        .environment(\.navigationStackContext, navigationContext)
+        .environment(
+            \.dismiss,
+            isShowingDestination
+                ? DismissAction {
+                    pop()
+                }
+                : parentDismiss
+        )
+    }
+
+    /// Creates a navigation stack that manages its own navigation state.
+    ///
+    /// - Parameter root: The view to display when the stack is empty.
+    public init(
+        @ViewBuilder root: @escaping () -> Detail
+    ) {
+        self.externalPath = nil
+        destinationTypes = []
+        child = { element in
+            if element is NavigationStackRootPath {
+                return root()
+            } else {
+                return nil
+            }
+        }
     }
 
     /// Creates a navigation stack with heterogeneous navigation state that you
@@ -57,7 +130,7 @@ public struct NavigationStack<Detail: View>: View {
         path: Binding<NavigationPath>,
         @ViewBuilder _ root: @escaping () -> Detail
     ) {
-        self.path = path
+        self.externalPath = path
         destinationTypes = []
         child = { element in
             if element is NavigationStackRootPath {
@@ -98,7 +171,7 @@ public struct NavigationStack<Detail: View>: View {
         previous: NavigationStack<PreviousDetail>,
         destination: @escaping (Component) -> NewDetail?
     ) where Detail == EitherView<PreviousDetail, NewDetail> {
-        path = previous.path
+        externalPath = previous.externalPath
         destinationTypes = previous.destinationTypes + [Component.self]
         child = {
             if let previous = previous.child($0) {
@@ -111,6 +184,48 @@ public struct NavigationStack<Detail: View>: View {
                 // Possibly a future .navigationDestination will handle this path element
                 return nil
             }
+        }
+    }
+
+    @ViewBuilder
+    private func currentContent(for currentElements: [any Codable]) -> some View {
+        if let element = currentElements.last {
+            if let destinationEntry = element as? NavigationStackDestinationPath {
+                if let destinationView = destinationViews[destinationEntry.id] {
+                    destinationView
+                } else {
+                    childOrCrash(for: NavigationStackRootPath())
+                }
+            } else if let content = child(element) {
+                content
+            } else {
+                fatalError(
+                    "Failed to find detail view for \"\(element)\", make sure you have called .navigationDestination for this type."
+                )
+            }
+        } else {
+            Text("Empty navigation path")
+        }
+    }
+
+    private var navigationContext: NavigationStackContext {
+        NavigationStackContext(
+            pushValue: { value in
+                path.wrappedValue.append(value)
+            },
+            pushDestination: { destination in
+                let id = UUID()
+                destinationViews[id] = destination
+                path.wrappedValue.append(NavigationStackDestinationPath(id: id))
+            }
+        )
+    }
+
+    private func pop() {
+        let lastDestinationID = (elements.last as? NavigationStackDestinationPath)?.id
+        path.wrappedValue.removeLast()
+        if let lastDestinationID {
+            destinationViews.removeValue(forKey: lastDestinationID)
         }
     }
 

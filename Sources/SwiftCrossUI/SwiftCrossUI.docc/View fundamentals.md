@@ -22,6 +22,7 @@ The main two view composition primitives are ``VStack``, for vertical layouts, a
 - ``Spacer``
 - ``ForEach``
 - ``Group``
+- ``Form``
 - ``ScrollView``
 - ``Axis``
 - ``ProgressView``

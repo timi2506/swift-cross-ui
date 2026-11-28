@@ -1,5 +1,8 @@
 /// A container for grouping controls used for data entry, such as in settings
 /// or inspectors.
+///
+/// Renders its content using each platform's native grouped list view inside a
+/// vertically scrollable container.
 public struct Form<Content: View>: View {
     /// The content of the form.
     private var content: Content
@@ -14,8 +17,210 @@ public struct Form<Content: View>: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, content: content)
+            FormList(content: content)
                 .padding()
+        }
+    }
+}
+
+private struct FormList<Content: View>: TypeSafeView, View {
+    typealias Children = FormListChildren
+
+    var body: Content
+
+    init(content: Content) {
+        self.body = content
+    }
+
+    func children<Backend: BaseAppBackend>(
+        backend: Backend,
+        snapshots: [ViewGraphSnapshotter.NodeSnapshot]?,
+        environment: EnvironmentValues
+    ) -> FormListChildren {
+        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let inner = body.children(
+            backend: backend,
+            snapshots: snapshots,
+            environment: formEnvironment
+        )
+        return FormListChildren(wrapping: inner, backend: backend)
+    }
+
+    func layoutableChildren<Backend: BaseAppBackend>(
+        backend: Backend,
+        children: FormListChildren
+    ) -> [LayoutSystem.LayoutableChild] {
+        body.layoutableChildren(backend: backend, children: children.inner)
+    }
+
+    func asWidget<Backend: BaseAppBackend>(
+        _ children: FormListChildren,
+        backend: Backend
+    ) -> Backend.Widget {
+        backend.createSelectableListView()
+    }
+
+    func computeLayout<Backend: BaseAppBackend>(
+        _ widget: Backend.Widget,
+        children: FormListChildren,
+        proposedSize: ProposedViewSize,
+        environment: EnvironmentValues,
+        backend: Backend
+    ) -> ViewLayoutResult {
+        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let baseRowPadding = backend.baseItemPadding(ofSelectableListView: widget)
+        let minimumRowSize = backend.minimumRowSize(ofSelectableListView: widget)
+        let rowPadding = Self.rowPadding(for: baseRowPadding)
+        let horizontalTotalPadding = rowPadding.axisTotals.x + baseRowPadding.axisTotals.x
+        let verticalTotalPadding = rowPadding.axisTotals.y + baseRowPadding.axisTotals.y
+
+        let rowChildren = body.layoutableChildren(backend: backend, children: children.inner)
+
+        var childResults: [ViewLayoutResult] = []
+        for child in rowChildren {
+            let proposedWidth: Double?
+            if let width = proposedSize.width {
+                proposedWidth = max(
+                    Double(minimumRowSize.x) - Double(rowPadding.axisTotals.x),
+                    width - Double(horizontalTotalPadding),
+                    0
+                )
+            } else {
+                proposedWidth = nil
+            }
+
+            let childResult = child.computeLayout(
+                ProposedViewSize(proposedWidth, nil),
+                formEnvironment
+            )
+            childResults.append(childResult)
+        }
+
+        let height = childResults.map(\.size.height).map { rowHeight in
+            max(
+                rowHeight + Double(verticalTotalPadding),
+                Double(minimumRowSize.y)
+            )
+        }.reduce(0, +)
+        let minimumWidth =
+            (childResults.map(\.size.width).max() ?? 0) + Double(horizontalTotalPadding)
+        let size = ViewSize(
+            max(proposedSize.width ?? minimumWidth, minimumWidth),
+            height
+        )
+
+        return ViewLayoutResult(
+            size: size,
+            childResults: childResults
+        )
+    }
+
+    func commit<Backend: BaseAppBackend>(
+        _ widget: Backend.Widget,
+        children: FormListChildren,
+        layout: ViewLayoutResult,
+        environment: EnvironmentValues,
+        backend: Backend
+    ) {
+        let formEnvironment = environment.with(\.listStyle, .grouped)
+        let baseRowPadding = backend.baseItemPadding(ofSelectableListView: widget)
+        let minimumRowSize = backend.minimumRowSize(ofSelectableListView: widget)
+        let rowPadding = Self.rowPadding(for: baseRowPadding)
+
+        let rowChildren = body.layoutableChildren(backend: backend, children: children.inner)
+        let childWidgets = children.inner.widgets(for: backend)
+        children.syncRowContainers(for: childWidgets, backend: backend)
+
+        var rowHeights: [Int] = []
+        let rowWidth = max(
+            LayoutSystem.roundSize(layout.size.width) - baseRowPadding.axisTotals.x,
+            minimumRowSize.x
+        )
+
+        for (index, child) in rowChildren.enumerated() {
+            let childResult = child.commit()
+            let rowContainer: Backend.Widget = children.rowContainers[index].into()
+            let contentRowHeight =
+                LayoutSystem.roundSize(childResult.size.height) + rowPadding.axisTotals.y
+            let totalRowHeight = max(
+                contentRowHeight + baseRowPadding.axisTotals.y,
+                minimumRowSize.y
+            )
+            let containerHeight = max(
+                totalRowHeight - baseRowPadding.axisTotals.y,
+                contentRowHeight
+            )
+            let containerWidth = max(
+                rowWidth,
+                LayoutSystem.roundSize(childResult.size.width) + rowPadding.axisTotals.x
+            )
+
+            backend.setSize(of: rowContainer, to: SIMD2(containerWidth, containerHeight))
+            backend.setPosition(
+                ofChildAt: 0,
+                in: rowContainer,
+                to: SIMD2(rowPadding.leading, rowPadding.top)
+            )
+            rowHeights.append(totalRowHeight)
+        }
+
+        backend.setItems(
+            ofSelectableListView: widget,
+            to: children.rowContainers.map { $0.into() },
+            withRowHeights: rowHeights
+        )
+        backend.setSize(of: widget, to: layout.size.vector)
+        backend.updateSelectableListView(widget, environment: formEnvironment)
+        backend.setSelectedItem(ofSelectableListView: widget, toItemAt: nil)
+    }
+
+    private static func rowPadding(for baseRowPadding: EdgeInsets) -> EdgeInsets {
+        EdgeInsets(
+            top: max(8 - baseRowPadding.top, 0),
+            bottom: max(8 - baseRowPadding.bottom, 0),
+            leading: max(12 - baseRowPadding.leading, 0),
+            trailing: max(12 - baseRowPadding.trailing, 0)
+        )
+    }
+}
+
+private class FormListChildren: ViewGraphNodeChildren {
+    var inner: any ViewGraphNodeChildren
+    var rowContainers: [AnyWidget]
+
+    var widgets: [AnyWidget] {
+        rowContainers
+    }
+
+    var erasedNodes: [ErasedViewGraphNode] {
+        inner.erasedNodes
+    }
+
+    init<Backend: BaseAppBackend>(
+        wrapping inner: any ViewGraphNodeChildren,
+        backend: Backend
+    ) {
+        self.inner = inner
+        self.rowContainers = []
+        syncRowContainers(for: inner.widgets(for: backend), backend: backend)
+    }
+
+    func syncRowContainers<Backend: BaseAppBackend>(
+        for childWidgets: [Backend.Widget],
+        backend: Backend
+    ) {
+        guard rowContainers.count != childWidgets.count else {
+            return
+        }
+
+        if childWidgets.count > rowContainers.count {
+            for widget in childWidgets.dropFirst(rowContainers.count) {
+                let container = backend.createContainer()
+                backend.insert(widget, into: container, at: 0)
+                rowContainers.append(AnyWidget(container))
+            }
+        } else {
+            rowContainers.removeLast(rowContainers.count - childWidgets.count)
         }
     }
 }

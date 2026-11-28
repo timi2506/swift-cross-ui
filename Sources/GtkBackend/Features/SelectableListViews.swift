@@ -16,6 +16,15 @@ extension GtkBackend: BackendFeatures.SelectableListViews {
     ) {
         let selectableListView = selectableListView as! CustomListBox
         selectableListView.sensitive = environment.isEnabled
+        if environment.listStyle == .grouped {
+            selectableListView.selectionMode = .none
+            gtk_widget_remove_css_class(selectableListView.widgetPointer, "navigation-sidebar")
+            gtk_widget_add_css_class(selectableListView.widgetPointer, "boxed-list")
+        } else {
+            selectableListView.selectionMode = .single
+            gtk_widget_remove_css_class(selectableListView.widgetPointer, "boxed-list")
+            gtk_widget_add_css_class(selectableListView.widgetPointer, "navigation-sidebar")
+        }
     }
 
     public func baseItemPadding(

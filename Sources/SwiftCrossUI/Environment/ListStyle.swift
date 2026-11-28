@@ -4,4 +4,6 @@
     case `default`
     /// The sidebar list style.
     case sidebar
+    /// The grouped list style, used by ``Form``.
+    case grouped
 }

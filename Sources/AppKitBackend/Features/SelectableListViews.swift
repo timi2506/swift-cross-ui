@@ -34,6 +34,15 @@ extension AppKitBackend: BackendFeatures.SelectableListViews {
         let scrollView = selectableListView as! NSDisabledScrollView
         let listView = scrollView.documentView! as! NSCustomTableView
         listView.isEnabled = environment.isEnabled
+        if environment.listStyle == .grouped {
+            listView.style = .inset
+            listView.gridStyleMask = .solidHorizontalGridLineMask
+            listView.customDelegate.allowSelections = false
+        } else {
+            listView.style = .plain
+            listView.gridStyleMask = []
+            listView.customDelegate.allowSelections = true
+        }
     }
 
     public func baseItemPadding(

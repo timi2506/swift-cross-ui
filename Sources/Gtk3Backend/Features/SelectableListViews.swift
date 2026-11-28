@@ -15,6 +15,7 @@ extension Gtk3Backend: BackendFeatures.SelectableListViews {
     ) {
         let listView = selectableListView as! ListBox
         listView.sensitive = environment.isEnabled
+        listView.selectionMode = environment.listStyle == .grouped ? .none : .single
     }
 
     public func baseItemPadding(

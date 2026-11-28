@@ -1065,6 +1065,7 @@ public final class WinUIBackend:
     ) {
         let listView = selectableListView as! CustomListView
         listView.isEnabled = environment.isEnabled
+        listView.selectionMode = environment.listStyle == .grouped ? .none : .single
     }
 
     public func baseItemPadding(ofSelectableListView listView: Widget) -> EdgeInsets {

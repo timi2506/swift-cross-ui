@@ -31,7 +31,8 @@ extension UIKitBackend {
         environment: EnvironmentValues
     ) {
         let listView = (selectableListView as! WrapperWidget<UICustomTableView>).child
-        listView.customDelegate.allowSelections = environment.isEnabled
+        listView.customDelegate.allowSelections =
+            environment.isEnabled && environment.listStyle != .grouped
     }
 
     public func baseItemPadding(

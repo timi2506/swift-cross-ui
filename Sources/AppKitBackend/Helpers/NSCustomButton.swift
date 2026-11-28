@@ -177,11 +177,25 @@ public final class NSCustomButton: NSView {
         self.button = nil
     }
 
+    private var centerXConstraint: NSLayoutConstraint?
+    private var leadingConstraint: NSLayoutConstraint?
+
+    var alignLeading = false {
+        didSet {
+            centerXConstraint?.isActive = !alignLeading
+            leadingConstraint?.isActive = alignLeading
+        }
+    }
+
     func addAndSetupLabel(_ child: NSView) {
         addSubview(child)
         child.translatesAutoresizingMaskIntoConstraints = false
+        let centerX = child.centerXAnchor.constraint(equalTo: centerXAnchor)
+        let leading = child.leadingAnchor.constraint(equalTo: leadingAnchor)
+        self.centerXConstraint = centerX
+        self.leadingConstraint = leading
         NSLayoutConstraint.activate([
-            child.centerXAnchor.constraint(equalTo: centerXAnchor),
+            centerX,
             child.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }

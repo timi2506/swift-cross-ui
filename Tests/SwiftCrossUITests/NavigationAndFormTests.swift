@@ -28,24 +28,36 @@ struct NavigationAndFormTests {
     }
 
     @MainActor
-    @Test("Buttons and NavigationLinks in Form use plain list-row styling")
+    @Test("Buttons, NavigationLinks, and Toggles in Form use native list-row styling")
     func formButtonAndNavigationLinkStyling() throws {
+        var toggleState = false
+        let binding = Binding(get: { toggleState }, set: { toggleState = $0 })
         let view = NavigationStack {
             Form {
                 Button("Action") {}
+                Toggle("Notifications", isOn: binding)
                 NavigationLink("Settings") {
                     Text("Settings Detail")
                 }
             }
         }
 
-        let node = ViewGraphHelpers.committedNode(for: view)
+        let node = ViewGraphHelpers.committedNode(
+            for: view,
+            proposedSize: ProposedViewSize(320, 480)
+        )
         let actionButton = try node.widget.locateDescendant { (button: DummyBackend.Button) in
             button.label?.first { (text: DummyBackend.TextView) in
                 text.content == "Action"
             } != nil
         }
         #expect(actionButton.buttonStyle == .plain)
+        #expect(actionButton.size.x > 200)
+
+        let toggleSwitch = try #require(
+            node.widget.firstWidget(ofType: DummyBackend.ToggleSwitch.self)
+        )
+        #expect(toggleSwitch.state == false)
 
         let linkButton = try node.widget.locateDescendant { (button: DummyBackend.Button) in
             button.label?.first { (text: DummyBackend.TextView) in
@@ -53,6 +65,7 @@ struct NavigationAndFormTests {
             } != nil
         }
         #expect(linkButton.buttonStyle == .plain)
+        #expect(linkButton.size.x > 200)
         #expect(
             linkButton.label?.first { (text: DummyBackend.TextView) in
                 text.content == "›"

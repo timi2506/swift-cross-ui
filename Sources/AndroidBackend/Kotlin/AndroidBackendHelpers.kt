@@ -228,4 +228,8 @@ class AndroidBackendHelpers {
     fun launchFolderActivity(urlString: String?) {
         folderLauncher.launch(urlString?.let { Uri.parse(it) })
     }
+
+    fun applyWindowSurface(view: android.view.View, isDarkMode: Boolean) {
+        view.setBackgroundColor(MaterialExpressive.surfaceBackground(view.context, isDarkMode))
+    }
 }

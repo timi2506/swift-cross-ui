@@ -178,6 +178,7 @@ private struct FormList<Content: View>: TypeSafeView, View {
         environment
             .with(\.listStyle, .grouped)
             .with(\.buttonStyle, environment.buttonStyle ?? .plain)
+            .with(\.toggleStyle, .switch)
     }
 
     private static func rowPadding(for baseRowPadding: EdgeInsets) -> EdgeInsets {

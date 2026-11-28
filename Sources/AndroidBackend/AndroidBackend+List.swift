@@ -22,6 +22,13 @@ class CustomListAdapter: AndroidKit.BaseAdapter {
 
     @JavaMethod
     func setEnabled(_ isEnabled: Bool)
+
+    @JavaMethod
+    func configureListView(
+        _ listView: AndroidKit.ListView?,
+        _ isGrouped: Bool,
+        _ isDarkMode: Bool
+    )
 }
 
 @JavaClass(
@@ -72,21 +79,16 @@ extension AndroidBackend {
         environment: EnvironmentValues
     ) {
         let listView = selectableListView.as(AndroidKit.ListView.self)!
-        let absListViewClass = try! JavaClass<AndroidKit.AbsListView>()
-
-        if environment.listStyle == .grouped {
-            // AbsListView.CHOICE_MODE_NONE == 0
-            listView.setChoiceMode(0)
-            listView.setSelector(AndroidKit.ColorDrawable(0x00000000))
-        } else {
-            listView.setChoiceMode(absListViewClass.CHOICE_MODE_SINGLE)
-            listView.setSelector(AndroidKit.ColorDrawable(0x32a1a1a1))
-        }
-
-        selectableListView.as(AndroidKit.AdapterView.self)!
+        let adapter = selectableListView.as(AndroidKit.AdapterView.self)!
             .getAdapter()!
             .as(CustomListAdapter.self)!
-            .setEnabled(environment.isEnabled)
+
+        adapter.configureListView(
+            listView,
+            environment.listStyle == .grouped,
+            environment.colorScheme == .dark
+        )
+        adapter.setEnabled(environment.isEnabled)
     }
 
     public func baseItemPadding(ofSelectableListView listView: Widget) -> EdgeInsets {

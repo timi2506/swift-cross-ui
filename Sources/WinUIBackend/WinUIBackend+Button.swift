@@ -1,4 +1,4 @@
-import SwiftCrossUI
+@_spi(Backends) import SwiftCrossUI
 import WinUI
 import UWP
 
@@ -20,6 +20,7 @@ extension WinUIBackend {
         button.action = action
         button.buttonStyle = environment.resolvedButtonStyle.kind
         button.enabled = environment.isEnabled
+        button.horizontalContentAlignment = environment.listStyle == .grouped ? .left : .center
         switch environment.colorScheme {
             case .light:
                 button.requestedTheme = .light

@@ -185,7 +185,9 @@ public final class AndroidBackend: BaseAppBackend {
     }
 
     public func updateWindow(_ window: Window, environment: EnvironmentValues) {
-        // TODO(stackotter): Update window theme?
+        if let container = window.content {
+            helpers.applyWindowSurface(container, environment.colorScheme == .dark)
+        }
         updateInsets(ofWindow: window)
     }
 
@@ -293,6 +295,7 @@ public final class AndroidBackend: BaseAppBackend {
 
         environment.androidActivity = Self.activity
         environment.jniEnv = Self.env
+        environment.toggleStyle = .switch
 
         if helpers.isNightMode(Self.activity) {
             environment.colorScheme = .dark

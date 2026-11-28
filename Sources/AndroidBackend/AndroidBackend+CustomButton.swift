@@ -1,5 +1,5 @@
 import AndroidKit
-import SwiftCrossUI
+@_spi(Backends) import SwiftCrossUI
 
 // swiftlint:disable force_try
 extension AndroidBackend {
@@ -19,7 +19,8 @@ extension AndroidBackend {
             action: SwiftAction(environment: Self.env, action: action),
             buttonStyle: environment.resolvedButtonStyle.kotlinRepresentation,
             isEnabled: environment.isEnabled,
-            isDarkMode: environment.colorScheme == .dark
+            isDarkMode: environment.colorScheme == .dark,
+            alignLeading: environment.listStyle == .grouped
         )
     }
 

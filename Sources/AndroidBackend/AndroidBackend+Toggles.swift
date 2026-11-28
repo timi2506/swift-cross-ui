@@ -18,10 +18,10 @@ extension AndroidBackend {
     }
 
     public func createSwitch() -> Widget {
-        AndroidKit.Switch(
+        CustomSwitch(
             Self.activity,
             environment: Self.env
-        )
+        ).as(AndroidKit.View.self)!
     }
 
     private func updateCompoundButton(
@@ -73,8 +73,10 @@ extension AndroidBackend {
         environment: EnvironmentValues,
         onChange: @escaping (Bool) -> Void
     ) {
-        let switchWidget = switchWidget.as(AndroidKit.CompoundButton.self)!
-        updateCompoundButton(switchWidget, environment: environment, onChange: onChange)
+        let customSwitch = switchWidget.as(CustomSwitch.self)!
+        customSwitch.applyMaterialStyle(environment.colorScheme == .dark)
+        let compoundButton = switchWidget.as(AndroidKit.CompoundButton.self)!
+        updateCompoundButton(compoundButton, environment: environment, onChange: onChange)
     }
 
     public func setState(ofToggle toggle: Widget, to state: Bool) {

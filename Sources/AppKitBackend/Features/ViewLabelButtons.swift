@@ -23,6 +23,7 @@ extension AppKitBackend: BackendFeatures.ViewLabelButtons {
         button.action = action
         button.isEnabled = environment.isEnabled
         button.buttonStyle = environment.resolvedButtonStyle.kind
+        button.alignLeading = environment.listStyle == .grouped
     }
 
     public func buttonPadding(in environment: EnvironmentValues) -> SIMD2<Int> {

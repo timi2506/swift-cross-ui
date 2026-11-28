@@ -113,10 +113,18 @@ extension Button: TypeSafeView {
             action: action
         )
 
-        // Buttons should always be set to label size + padding.
+        let minWidth = Int(childResult.size.width) + buttonPadding.x
+        let width: Int
+        if environment.listStyle == .grouped, let proposedWidth = proposedSize.width {
+            width = max(minWidth, LayoutSystem.roundSize(proposedWidth))
+        } else {
+            width = minWidth
+        }
+
+        // Buttons should always be set to label size + padding (or full row width in Forms).
         // The backend representation of a button is expected not to have a minSize.
         let size = SIMD2(
-            Int(childResult.size.width) + buttonPadding.x,
+            width,
             Int(childResult.size.height) + buttonPadding.y
         )
 

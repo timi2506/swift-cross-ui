@@ -90,8 +90,8 @@ private struct FormList<Content: View>: TypeSafeView, View {
             }
 
             let childResult = child.computeLayout(
-                ProposedViewSize(proposedWidth, nil),
-                formEnvironment
+                proposedSize: ProposedViewSize(proposedWidth, nil),
+                environment: formEnvironment
             )
             childResults.append(childResult)
         }
